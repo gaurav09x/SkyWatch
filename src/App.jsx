@@ -1,21 +1,37 @@
 import React, { useState } from 'react';
 import './index.css';
 
+const API_KEY = import.meta.env.VITE_OPENWEATHER_API_KEY;
+
 const WeatherApp = () => {
   const [city, setCity] = useState('');
   const [weatherData, setWeatherData] = useState(null);
-
-  const API_KEY = '2550ceb1548fb33ffd821732c0480a77';
+  const [error, setError] = useState('');
 
   const fetchWeatherData = async () => {
+    if (!API_KEY) {
+      setError('Missing API key. Set VITE_OPENWEATHER_API_KEY in .env and restart the dev server.');
+      return;
+    }
+
+    setError('');
+
     try {
       const response = await fetch(
-        `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`
+        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${API_KEY}`
       );
       const data = await response.json();
+
+      if (!response.ok) {
+        setWeatherData(null);
+        setError(data.message || 'Could not fetch the weather for that city.');
+        return;
+      }
+
       setWeatherData(data);
-    } catch (error) {
-      console.error('Error fetching weather data:', error);
+    } catch (err) {
+      console.error('Error fetching weather data:', err);
+      setError('Network error. Check your connection and try again.');
     }
   };
 
@@ -36,6 +52,8 @@ const WeatherApp = () => {
         onKeyDown={handleKeyDown}
       />
       <button onClick={fetchWeatherData}>Get Weather</button>
+
+      {error && <p className="weather-error">{error}</p>}
 
       {weatherData && (
         <div className="weather-info">
